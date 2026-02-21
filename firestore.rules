@@ -1,0 +1,111 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * PLACEMENTPRO SECURITY RULES
+     *
+     * CORE PHILOSOPHY:
+     * This ruleset implements a strict Path-Based Ownership model. Access is restricted 
+     * based on the Firebase Authentication UID, which is mapped directly to the document 
+     * hierarchy. This ensures that every student's data is private and isolated.
+     *
+     * DATA STRUCTURE:
+     * All data is organized under a root `/students/{studentId}` path. Sub-resources 
+     * like metrics, progress reports, and interview records are nested subcollections 
+     * of the specific student profile.
+     *
+     * KEY SECURITY DECISIONS:
+     * 1. Authorization Independence: Every document contains a `studentId` field that 
+     *    matches its path. Rules validate this consistency to prevent data from being 
+     *    moved between users.
+     * 2. Strict Ownership: No public reading or listing is permitted. Only the 
+     *    authenticated owner of a record can interact with it.
+     * 3. Prototyping Flexibility: While ownership is strictly enforced, the specific 
+     *    internal fields (scores, feedback, ratings) are not schema-validated to 
+     *    allow for rapid feature iteration.
+     * 4. Relational Integrity: On creation and update, the rules enforce that the 
+     *    internal `studentId` or `id` field matches the authenticated user's UID.
+     *
+     * DENORMALIZATION FOR AUTHORIZATION:
+     * Every document in a subcollection (e.g., /metrics) includes the `studentId`. 
+     * This allows rules to verify ownership using the document's own data (`resource.data`) 
+     * without performing expensive cross-document lookups.
+     */
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+
+    /** @description Checks if the request is from an authenticated user. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if the authenticated user's UID matches the provided ID. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Verifies ownership and ensures the document currently exists. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for the root Student profile document.
+     * @path /students/{studentId}
+     * @allow (get) If the studentId in the path matches the user's auth UID.
+     * @deny (list) If a user tries to list all students in the database.
+     * @principle Enforces path-based ownership and relational integrity for the profile.
+     */
+    match /students/{studentId} {
+      allow get, list: if isOwner(studentId);
+      allow create: if isOwner(studentId) && request.resource.data.id == studentId;
+      allow update: if isExistingOwner(studentId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(studentId);
+
+      /**
+       * @description Rules for student-specific technical and behavioral metrics.
+       * @path /students/{studentId}/metrics/{metricId}
+       * @allow (create) If the studentId in the data and path matches the auth UID.
+       * @deny (update) If the user attempts to change the studentId field to another user.
+       * @principle Validates that snapshots are correctly linked to the owner.
+       */
+      match /metrics/{metricId} {
+        allow get, list: if isOwner(studentId);
+        allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
+        allow update: if isExistingOwner(studentId) && request.resource.data.studentId == resource.data.studentId;
+        allow delete: if isExistingOwner(studentId);
+      }
+
+      /**
+       * @description Rules for monthly AI-generated progress reports and feedback.
+       * @path /students/{studentId}/monthlyProgress/{progressId}
+       * @allow (list) When the student wants to see their history of progress reports.
+       * @deny (delete) If the user is not the owner of this specific progress path.
+       * @principle Ensures private access to system-generated performance analysis.
+       */
+      match /monthlyProgress/{progressId} {
+        allow get, list: if isOwner(studentId);
+        allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
+        allow update: if isExistingOwner(studentId) && request.resource.data.studentId == resource.data.studentId;
+        allow delete: if isExistingOwner(studentId);
+      }
+
+      /**
+       * @description Rules for records of attempted mock interviews.
+       * @path /students/{studentId}/mockInterviews/{recordId}
+       * @allow (update) If the owner wants to add notes or feedback to a previous record.
+       * @deny (create) If the studentId field in the body does not match the path UID.
+       * @principle Protects the integrity of the interview log history.
+       */
+      match /mockInterviews/{recordId} {
+        allow get, list: if isOwner(studentId);
+        allow create: if isOwner(studentId) && request.resource.data.studentId == studentId;
+        allow update: if isExistingOwner(studentId) && request.resource.data.studentId == resource.data.studentId;
+        allow delete: if isExistingOwner(studentId);
+      }
+    }
+  }
+}
