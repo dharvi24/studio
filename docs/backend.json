@@ -1,380 +1,68 @@
+
 {
   "entities": {
     "Student": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Student",
       "type": "object",
-      "description": "Represents a student user of the PlacementPro system. This entity is the central anchor for all student-specific data.",
+      "description": "Core student profile.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Student entity."
-        },
-        "email": {
-          "type": "string",
-          "description": "Email address of the student, used for identification and communication. Assumes an external authentication system provides this.",
-          "format": "email"
-        },
-        "firstName": {
-          "type": "string",
-          "description": "First name of the student."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "Last name of the student."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when the student record was initially created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when the student record was last updated.",
-          "format": "date-time"
-        }
+        "id": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "college": { "type": "string" },
+        "branch": { "type": "string" },
+        "gradYear": { "type": "string" },
+        "targetCompanyType": { "type": "string", "enum": ["product-based", "service-based", "both"] },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": [
-        "id",
-        "email",
-        "createdAt"
-      ]
+      "required": ["id", "email", "createdAt"]
     },
     "StudentMetric": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "StudentMetric",
       "type": "object",
-      "description": "Stores a snapshot of a student's technical and behavioral metrics at a specific point in time, as input by the student.",
+      "description": "Input metrics for readiness calculation.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the StudentMetric entity."
-        },
-        "studentId": {
-          "type": "string",
-          "description": "Reference to the Student. (Relationship: Student 1:N StudentMetric)"
-        },
-        "recordedAt": {
-          "type": "string",
-          "description": "Timestamp indicating when these metrics were recorded or last submitted by the student.",
-          "format": "date-time"
-        },
-        "dsaQuestionsSolvedTotal": {
-          "type": "number",
-          "description": "Total number of Data Structures and Algorithms questions solved across all difficulties."
-        },
-        "dsaQuestionsSolvedEasy": {
-          "type": "number",
-          "description": "Number of Easy difficulty DSA questions solved."
-        },
-        "dsaQuestionsSolvedMedium": {
-          "type": "number",
-          "description": "Number of Medium difficulty DSA questions solved."
-        },
-        "dsaQuestionsSolvedHard": {
-          "type": "number",
-          "description": "Number of Hard difficulty DSA questions solved."
-        },
-        "projectsCount": {
-          "type": "number",
-          "description": "Total number of projects completed by the student."
-        },
-        "projectsCrudCount": {
-          "type": "number",
-          "description": "Number of CRUD (Create, Read, Update, Delete) type projects."
-        },
-        "projectsFullstackCount": {
-          "type": "number",
-          "description": "Number of full-stack development projects."
-        },
-        "projectsAiCount": {
-          "type": "number",
-          "description": "Number of AI/ML-based projects."
-        },
-        "internshipExperience": {
-          "type": "boolean",
-          "description": "Indicates whether the student has prior internship experience."
-        },
-        "coreSubjectOsRating": {
-          "type": "number",
-          "description": "Self-rated knowledge level (1-5) for Operating Systems."
-        },
-        "coreSubjectDbmsRating": {
-          "type": "number",
-          "description": "Self-rated knowledge level (1-5) for Database Management Systems."
-        },
-        "coreSubjectCnRating": {
-          "type": "number",
-          "description": "Self-rated knowledge level (1-5) for Computer Networks."
-        },
-        "coreSubjectOopsRating": {
-          "type": "number",
-          "description": "Self-rated knowledge level (1-5) for Object-Oriented Programming Systems."
-        },
-        "resumeReviewed": {
-          "type": "boolean",
-          "description": "Indicates if the student's resume has been reviewed by a professional or mentor."
-        },
-        "communicationSkillRating": {
-          "type": "number",
-          "description": "Self-rated communication skill level (1-5)."
-        },
-        "mockInterviewsAttempted": {
-          "type": "number",
-          "description": "Total number of mock interviews the student has attempted."
-        },
-        "aptitudePreparationLevel": {
-          "type": "number",
-          "description": "Self-rated aptitude preparation level (1-5)."
-        },
-        "consistencyStudyDaysPerWeek": {
-          "type": "number",
-          "description": "Number of days per week the student consistently dedicates to studying."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when this metric record was created in the system.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when this metric record was last updated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "studentId",
-        "recordedAt",
-        "createdAt"
-      ]
+        "id": { "type": "string" },
+        "studentId": { "type": "string" },
+        "recordedAt": { "type": "string", "format": "date-time" },
+        "dsaSolved": { "type": "number" },
+        "projectsCount": { "type": "number" },
+        "internshipExperience": { "boolean": true },
+        "communicationRating": { "type": "number" },
+        "mockInterviews": { "type": "number" }
+      }
     },
     "StudentMonthlyProgress": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "StudentMonthlyProgress",
       "type": "object",
-      "description": "Tracks a student's readiness scores, classifications, and personalized feedback on a monthly basis, generated by the Placement Readiness Analyzer.",
+      "description": "Snapshot of readiness over time.",
       "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the StudentMonthlyProgress entity."
-        },
-        "studentId": {
-          "type": "string",
-          "description": "Reference to the Student. (Relationship: Student 1:N StudentMonthlyProgress)"
-        },
-        "reportMonth": {
-          "type": "string",
-          "description": "The month and year for which this progress report was generated (e.g., '2023-10-01' representing October 2023).",
-          "format": "date"
-        },
-        "readinessScoreService": {
-          "type": "number",
-          "description": "Calculated readiness score specifically for service-based companies."
-        },
-        "readinessScoreProduct": {
-          "type": "number",
-          "description": "Calculated readiness score specifically for product-based companies."
-        },
-        "readinessClassificationService": {
-          "type": "string",
-          "description": "Readiness classification level for service-based companies (e.g., 'Service Ready')."
-        },
-        "readinessClassificationProduct": {
-          "type": "string",
-          "description": "Readiness classification level for product-based companies (e.g., 'Not Ready')."
-        },
-        "weakestAreas": {
-          "type": "array",
-          "description": "An array of the top 3 identified weakest areas for improvement (e.g., ['DSA', 'OS', 'Communication Skills']).",
-          "items": {
-            "type": "string"
-          }
-        },
-        "personalizedSuggestions": {
-          "type": "string",
-          "description": "AI-generated personalized suggestions for improvement, based on identified weak areas."
-        },
-        "actionPlan30Day": {
-          "type": "string",
-          "description": "AI-generated detailed 30-day action plan for the student."
-        },
-        "priorityOrderImprovement": {
-          "type": "array",
-          "description": "An array indicating the prioritized order of improvement areas as suggested by the AI (e.g., ['DSA', 'Communication Skills', 'Projects']).",
-          "items": {
-            "type": "string"
-          }
-        },
-        "probabilityClearingFirstRound": {
-          "type": "number",
-          "description": "Estimated probability (as a percentage, 0-100) of clearing the first interview round."
-        },
-        "probabilityGettingShortlisted": {
-          "type": "number",
-          "description": "Estimated probability (as a percentage, 0-100) of getting shortlisted for an interview."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when this monthly progress report was generated and recorded.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when this monthly progress report was last updated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "studentId",
-        "reportMonth",
-        "createdAt"
-      ]
-    },
-    "MockInterviewRecord": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "MockInterviewRecord",
-      "type": "object",
-      "description": "Records details and outcomes of a specific mock interview attempted by a student.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the MockInterviewRecord entity."
-        },
-        "studentId": {
-          "type": "string",
-          "description": "Reference to the Student. (Relationship: Student 1:N MockInterviewRecord)"
-        },
-        "interviewDate": {
-          "type": "string",
-          "description": "Date and time when the mock interview was conducted.",
-          "format": "date-time"
-        },
-        "interviewerFeedbackSummary": {
-          "type": "string",
-          "description": "A summary of the feedback provided by the interviewer during the mock session."
-        },
-        "scoreTechnical": {
-          "type": "number",
-          "description": "Technical score obtained in the mock interview (e.g., on a scale of 1-10)."
-        },
-        "scoreBehavioral": {
-          "type": "number",
-          "description": "Behavioral score obtained in the mock interview (e.g., on a scale of 1-10)."
-        },
-        "companyName": {
-          "type": "string",
-          "description": "Optional name of the company for which the mock interview was simulated (e.g., 'Google', 'TCS')."
-        },
-        "interviewType": {
-          "type": "string",
-          "description": "Type of mock interview (e.g., 'Technical Round 1', 'HR Round', 'System Design Interview')."
-        },
-        "createdAt": {
-          "type": "string",
-          "description": "Timestamp when this mock interview record was created.",
-          "format": "date-time"
-        },
-        "updatedAt": {
-          "type": "string",
-          "description": "Timestamp when this mock interview record was last updated.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "studentId",
-        "interviewDate",
-        "createdAt"
-      ]
+        "id": { "type": "string" },
+        "studentId": { "type": "string" },
+        "reportDate": { "type": "string", "format": "date-time" },
+        "productScore": { "type": "number" },
+        "serviceScore": { "type": "number" },
+        "readinessLevel": { "type": "string" },
+        "feedback": { "type": "object" }
+      }
     }
   },
   "auth": {
-    "providers": [
-      "password",
-      "anonymous"
-    ]
+    "providers": ["password"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/students/{studentId}",
-        "definition": {
-          "entityName": "Student",
-          "schema": {
-            "$ref": "#/backend/entities/Student"
-          },
-          "description": "Stores core profile information for each student user. Documents are identified by the Firebase Authentication UID (`studentId`), ensuring private, user-owned data. `studentId` within the path represents `request.auth.uid` for security rules.",
-          "params": [
-            {
-              "name": "studentId",
-              "description": "The unique identifier for the student, corresponding to the user's Firebase Auth UID."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/students/{studentId}/metrics/{metricId}",
-        "definition": {
-          "entityName": "StudentMetric",
-          "schema": {
-            "$ref": "#/backend/entities/StudentMetric"
-          },
-          "description": "Contains a snapshot of a student's technical and behavioral metrics. Each document is uniquely owned by a student, and includes `studentId` for authorization independence. This enables secure queries (QAPs) without needing to read parent documents.",
-          "params": [
-            {
-              "name": "studentId",
-              "description": "The unique identifier of the owning student, matching the parent collection's document ID and the user's Firebase Auth UID."
-            },
-            {
-              "name": "metricId",
-              "description": "The unique identifier for a specific set of student metrics."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/students/{studentId}/monthlyProgress/{progressId}",
-        "definition": {
-          "entityName": "StudentMonthlyProgress",
-          "schema": {
-            "$ref": "#/backend/entities/StudentMonthlyProgress"
-          },
-          "description": "Stores monthly readiness reports, scores, classifications, and personalized feedback for a student. Data is generated by the system, owned by the student, and includes `studentId` for authorization independence. Designed for QAPs and efficient retrieval of a student's progress history.",
-          "params": [
-            {
-              "name": "studentId",
-              "description": "The unique identifier of the owning student, matching the parent collection's document ID and the user's Firebase Auth UID."
-            },
-            {
-              "name": "progressId",
-              "description": "The unique identifier for a specific monthly progress report."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/students/{studentId}/mockInterviews/{recordId}",
-        "definition": {
-          "entityName": "MockInterviewRecord",
-          "schema": {
-            "$ref": "#/backend/entities/MockInterviewRecord"
-          },
-          "description": "Keeps records of mock interviews attempted by a student. Each record is strictly owned by the student, and includes `studentId` for authorization independence. Supports QAPs for listing a student's mock interview history.",
-          "params": [
-            {
-              "name": "studentId",
-              "description": "The unique identifier of the owning student, matching the parent collection's document ID and the user's Firebase Auth UID."
-            },
-            {
-              "name": "recordId",
-              "description": "The unique identifier for a specific mock interview record."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore structure for PlacementPro is designed around the core principle of **Authorization Independence** and **Path-Based Ownership**, ensuring robust, debuggable, and scalable security rules. Each student's data is strictly private and nested under their unique user ID (UID), which directly corresponds to their Firebase Authentication `request.auth.uid`.\n\n1.  **Student Profile (`/students/{studentId}`):** The root collection `/students` holds each student's main profile document. The document ID (`studentId`) for each `Student` entity is designed to be the student's Firebase Authentication UID. This immediately establishes ownership at the highest level, making `read` and `write` rules simple: `allow read, write: if request.auth.uid == studentId;`\n\n2.  **Authorization Independence via Denormalization:** All subcollections (`metrics`, `monthlyProgress`, `mockInterviews`) are directly nested under the respective student's document: `/students/{studentId}/<subcollection>/{docId}`. Critically, every document within these subcollections also includes a `studentId` field. This denormalization means that security rules for any document in a subcollection do not need to perform expensive and potentially non-atomic `get()` operations on the parent document. Instead, they can simply check `request.auth.uid == studentId` (where `studentId` is either the path wildcard or `resource.data.studentId`). This completely eliminates hierarchical authorization dependencies, enabling atomic writes and simplified rule logic.\n\n3.  **QAPs (Queries are not Filters) Support:** The hierarchical path structure, combined with `studentId` matching `request.auth.uid`, inherently supports Queryable Access Patterns (QAPs). When a student requests their data (e.g., `db.collection('students').doc(request.auth.uid).collection('metrics').get()`), the security rules can enforce that `request.auth.uid` matches the `{studentId}` in the path. This ensures that a user can only `list` documents belonging to them, without relying on Firestore rules to filter results after the fact (which is not how rules work). All `list` operations will be implicitly scoped to the authenticated user's data.\n\n4.  **Structural Segregation:** Each collection and subcollection has a homogeneous security posture: only the authenticated owner can access their own data. There is no mixing of public/private or different role-based access within the same collection, simplifying rule sets and preventing accidental data exposure.\n\nThis design prioritizes secure, efficient, and easily auditable access control, making the system practical and scalable for a student-centric application."
+    "/students/{studentId}": {
+      "schema": "#/backend/entities/Student",
+      "description": "Student root profile."
+    },
+    "/students/{studentId}/metrics/{metricId}": {
+      "schema": "#/backend/entities/StudentMetric",
+      "description": "Historical metric entries."
+    },
+    "/students/{studentId}/monthlyProgress/{progressId}": {
+      "schema": "#/backend/entities/StudentMonthlyProgress",
+      "description": "Readiness snapshots for history tracking."
+    }
   }
 }

@@ -1,10 +1,15 @@
+
+"use client";
+
 import Link from "next/link";
 import { GraduationCap, ArrowRight, Target, BarChart3, Rocket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { useUser } from "@/firebase";
 
 export default function Home() {
+  const { user } = useUser();
   const heroImage = PlaceHolderImages.find(img => img.id === 'hero-student');
 
   return (
@@ -12,17 +17,25 @@ export default function Home() {
       <header className="px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="bg-primary p-1.5 rounded-lg">
-            <GraduationCap className="text-white h-6 w-6" />
+            <graduationCap className="text-white h-6 w-6" />
           </div>
           <span className="font-headline font-bold text-xl tracking-tight text-primary">PlacementPro</span>
         </div>
         <div className="flex items-center gap-4">
-          <Link href="/assessment">
-            <Button variant="ghost" className="font-medium">Sign In</Button>
-          </Link>
-          <Link href="/assessment">
-            <Button className="bg-primary hover:bg-primary/90">Get Started</Button>
-          </Link>
+          {user ? (
+            <Link href="/dashboard">
+              <Button className="bg-primary hover:bg-primary/90">Go to Dashboard</Button>
+            </Link>
+          ) : (
+            <>
+              <Link href="/login">
+                <Button variant="ghost" className="font-medium">Sign In</Button>
+              </Link>
+              <Link href="/signup">
+                <Button className="bg-primary hover:bg-primary/90">Get Started</Button>
+              </Link>
+            </>
+          )}
         </div>
       </header>
 
@@ -39,8 +52,8 @@ export default function Home() {
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-4">
-                <Link href="/assessment">
-                  <Button size="lg" className="bg-primary hover:bg-primary/90 h-14 px-8 text-lg w-full sm:w-auto">
+                <Link href={user ? "/assessment" : "/signup"}>
+                  <Button size="lg" className="bg-primary hover:bg-primary/90 h-14 px-8 text-lg w-full sm:w-auto rounded-xl shadow-lg">
                     Analyze My Readiness
                     <ArrowRight className="ml-2 h-5 w-5" />
                   </Button>
@@ -82,7 +95,7 @@ export default function Home() {
                   icon: BarChart3,
                 },
               ].map((feature, i) => (
-                <div key={i} className="bg-white p-8 rounded-2xl border shadow-sm hover:shadow-md transition-shadow">
+                <div key={i} className="bg-white p-8 rounded-2xl border shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
                   <div className="bg-primary/10 w-12 h-12 rounded-xl flex items-center justify-center mb-6">
                     <feature.icon className="h-6 w-6 text-primary" />
                   </div>

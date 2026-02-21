@@ -1,57 +1,96 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { 
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
-  Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis 
+  Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer
 } from 'recharts';
 import { 
   Trophy, 
   Target, 
   Zap, 
   TrendingUp, 
-  Briefcase, 
-  Users,
   AlertTriangle,
-  Lightbulb
+  Lightbulb,
+  Loader2,
+  Plus
 } from "lucide-react";
 import { Nav } from "@/components/nav";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { collection, query, orderBy, limit } from "firebase/firestore";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [data, setData] = useState<any>(null);
+  const { user, isUserLoading } = useUser();
+  const db = useFirestore();
+
+  const historyQuery = useMemoFirebase(() => {
+    if (!db || !user) return null;
+    return query(
+      collection(db, "students", user.uid, "monthlyProgress"),
+      orderBy("reportDate", "desc"),
+      limit(1)
+    );
+  }, [db, user]);
+
+  const { data: latestProgress, isLoading: isDataLoading } = useCollection(historyQuery);
 
   useEffect(() => {
-    const savedData = localStorage.getItem("placementProData");
-    if (!savedData) {
-      router.push("/assessment");
-      return;
+    if (!isUserLoading && !user) {
+      router.push("/login");
     }
-    setData(JSON.parse(savedData));
-  }, [router]);
+  }, [user, isUserLoading, router]);
 
-  if (!data) return null;
+  const assessmentData = latestProgress?.[0];
 
-  const { input, scores, feedback } = data;
+  const radarData = useMemo(() => {
+    if (!assessmentData) return [];
+    const { input } = assessmentData;
+    return [
+      { subject: 'DSA', A: Math.min(100, (input.totalDsaQuestionsSolved / 300) * 100) },
+      { subject: 'Projects', A: Math.min(100, (input.numberOfProjects / 5) * 100) },
+      { subject: 'Core Sub', A: (assessmentData.productScore * 0.8) },
+      { subject: 'Soft Skills', A: input.communicationSkillRating * 20 },
+      { subject: 'Consistency', A: (input.consistencyStudyDaysPerWeek / 7) * 100 },
+      { subject: 'Mock Prep', A: Math.min(100, (input.mockInterviewsAttempted / 5) * 100) },
+    ];
+  }, [assessmentData]);
 
-  const radarData = [
-    { subject: 'DSA', A: (input.totalDsaQuestionsSolved / 300) * 100 },
-    { subject: 'Projects', A: (input.numberOfProjects / 5) * 100 },
-    { subject: 'Core Sub', A: (scores.productScore * 0.8) },
-    { subject: 'Soft Skills', A: input.communicationSkillRating * 20 },
-    { subject: 'Consistency', A: (input.consistencyStudyDaysPerWeek / 7) * 100 },
-    { subject: 'Mock Prep', A: (input.mockInterviewsAttempted / 5) * 100 },
-  ];
+  if (isUserLoading || isDataLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
-  const barData = [
-    { name: 'Shortlist', value: scores.shortlistProb },
-    { name: 'Interview', value: scores.interviewProb },
-  ];
+  if (!assessmentData) {
+    return (
+      <div className="flex flex-col md:flex-row min-h-screen bg-background">
+        <Nav />
+        <main className="flex-1 p-8 flex flex-col items-center justify-center text-center space-y-6">
+          <div className="bg-primary/10 p-6 rounded-full">
+            <Target className="h-12 w-12 text-primary" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-3xl font-headline font-bold">No Readiness Data Yet</h2>
+            <p className="text-muted-foreground max-w-md mx-auto">
+              Complete your first placement readiness assessment to unlock your personalized growth dashboard.
+            </p>
+          </div>
+          <Button onClick={() => router.push('/assessment')} className="h-12 px-8 text-lg rounded-xl">
+            <Plus className="mr-2 h-5 w-5" /> Start First Assessment
+          </Button>
+        </main>
+      </div>
+    );
+  }
+
+  const { input, feedback } = assessmentData;
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-background pb-20 md:pb-0">
@@ -75,7 +114,7 @@ export default function DashboardPage() {
                 <Target className="h-5 w-5 text-primary" />
                 <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Product Score</span>
               </div>
-              <div className="text-3xl font-bold">{scores.productScore}%</div>
+              <div className="text-3xl font-bold">{assessmentData.productScore}%</div>
             </CardContent>
           </Card>
           <Card className="shadow-sm border-none bg-gradient-to-br from-accent/5 to-accent/10">
@@ -84,7 +123,7 @@ export default function DashboardPage() {
                 <Zap className="h-5 w-5 text-accent" />
                 <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Service Score</span>
               </div>
-              <div className="text-3xl font-bold">{scores.serviceScore}%</div>
+              <div className="text-3xl font-bold">{assessmentData.serviceScore}%</div>
             </CardContent>
           </Card>
           <Card className="shadow-sm border-none bg-gradient-to-br from-green-500/5 to-green-500/10">
@@ -93,7 +132,7 @@ export default function DashboardPage() {
                 <TrendingUp className="h-5 w-5 text-green-600" />
                 <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Shortlist Prob.</span>
               </div>
-              <div className="text-3xl font-bold">{scores.shortlistProb}%</div>
+              <div className="text-3xl font-bold">{assessmentData.shortlistProb}%</div>
             </CardContent>
           </Card>
           <Card className="shadow-sm border-none bg-gradient-to-br from-purple-500/5 to-purple-500/10">
@@ -102,7 +141,7 @@ export default function DashboardPage() {
                 <Trophy className="h-5 w-5 text-purple-600" />
                 <span className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Interview Prob.</span>
               </div>
-              <div className="text-3xl font-bold">{scores.interviewProb}%</div>
+              <div className="text-3xl font-bold">{assessmentData.interviewProb}%</div>
             </CardContent>
           </Card>
         </div>
@@ -147,7 +186,7 @@ export default function DashboardPage() {
               </div>
             </CardContent>
             <div className="p-6 pt-0 mt-auto">
-              <Button onClick={() => router.push('/roadmap')} className="w-full bg-primary">View Action Plan</Button>
+              <Button onClick={() => router.push('/roadmap')} className="w-full bg-primary rounded-xl h-11">View Action Plan</Button>
             </div>
           </Card>
         </div>
@@ -174,6 +213,9 @@ export default function DashboardPage() {
                 <p className="text-sm text-muted-foreground max-w-[300px]">
                   You are currently tracked for {input.targetPlacementType === 'product-based' ? 'Product Roles' : 'Service Roles'}. Consistency is your strongest tool.
                 </p>
+                <Button variant="outline" onClick={() => router.push('/history')} className="mt-4 border-primary text-primary hover:bg-primary/5">
+                  View Full Growth History
+                </Button>
               </div>
             </div>
           </CardContent>

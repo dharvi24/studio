@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { GraduationCap, ArrowRight, ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,9 +12,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { personalizedReadinessFeedback, PersonalizedReadinessFeedbackInput } from "@/ai/flows/personalized-readiness-feedback-flow";
 import { calculateReadinessScores } from "@/lib/scoring-logic";
+import { useUser, useFirestore } from "@/firebase";
+import { collection, addDoc, doc, setDoc } from "firebase/firestore";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AssessmentPage() {
   const router = useRouter();
+  const { user, isUserLoading } = useUser();
+  const db = useFirestore();
+  const { toast } = useToast();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const totalSteps = 4;
@@ -33,34 +40,65 @@ export default function AssessmentPage() {
     targetPlacementType: 'product-based'
   });
 
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      router.push("/login");
+    }
+  }, [user, isUserLoading, router]);
+
   const nextStep = () => setStep(s => Math.min(totalSteps, s + 1));
   const prevStep = () => setStep(s => Math.max(1, s - 1));
 
   const handleSubmit = async () => {
+    if (!user) return;
     setLoading(true);
     try {
-      // Calculate basic scores
+      // 1. Calculate Scores
       const scores = calculateReadinessScores(formData);
       
-      // Get AI Feedback
+      // 2. Get AI Feedback
       const feedback = await personalizedReadinessFeedback(formData);
 
-      // Store in local storage for the dashboard (Simulating Firestore integration)
-      localStorage.setItem("placementProData", JSON.stringify({
+      // 3. Persist Metrics to Firestore
+      const timestamp = new Date().toISOString();
+      
+      await addDoc(collection(db, "students", user.uid, "metrics"), {
+        ...formData,
+        studentId: user.uid,
+        recordedAt: timestamp
+      });
+
+      // 4. Create History Snapshot
+      await addDoc(collection(db, "students", user.uid, "monthlyProgress"), {
+        studentId: user.uid,
+        reportDate: timestamp,
+        productScore: scores.productScore,
+        serviceScore: scores.serviceScore,
+        readinessLevel: feedback.readinessLevel,
         input: formData,
-        scores,
-        feedback,
-        timestamp: new Date().toISOString()
-      }));
+        feedback: feedback,
+        shortlistProb: scores.shortlistProb,
+        interviewProb: scores.interviewProb
+      });
+
+      toast({
+        title: "Assessment Complete!",
+        description: "Your readiness scores have been calculated and saved.",
+      });
 
       router.push("/dashboard");
-    } catch (error) {
-      console.error(error);
-      alert("Something went wrong. Please try again.");
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error saving assessment",
+        description: error.message,
+      });
     } finally {
       setLoading(false);
     }
   };
+
+  if (isUserLoading) return null;
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center py-12 px-4">

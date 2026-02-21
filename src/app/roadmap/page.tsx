@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Nav } from "@/components/nav";
 import { 
@@ -11,28 +12,61 @@ import {
   BookOpen, 
   Code, 
   Video,
-  ArrowRight
+  ArrowRight,
+  Loader2
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { collection, query, orderBy, limit } from "firebase/firestore";
 
 export default function RoadmapPage() {
   const router = useRouter();
-  const [data, setData] = useState<any>(null);
+  const { user, isUserLoading } = useUser();
+  const db = useFirestore();
+
+  const historyQuery = useMemoFirebase(() => {
+    if (!db || !user) return null;
+    return query(
+      collection(db, "students", user.uid, "monthlyProgress"),
+      orderBy("reportDate", "desc"),
+      limit(1)
+    );
+  }, [db, user]);
+
+  const { data: latestProgress, isLoading: isDataLoading } = useCollection(historyQuery);
 
   useEffect(() => {
-    const savedData = localStorage.getItem("placementProData");
-    if (!savedData) {
-      router.push("/assessment");
-      return;
+    if (!isUserLoading && !user) {
+      router.push("/login");
     }
-    setData(JSON.parse(savedData));
-  }, [router]);
+  }, [user, isUserLoading, router]);
 
-  if (!data) return null;
+  const assessmentData = latestProgress?.[0];
 
-  const { feedback } = data;
+  if (isUserLoading || isDataLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!assessmentData) {
+    return (
+      <div className="flex flex-col md:flex-row min-h-screen bg-background">
+        <Nav />
+        <main className="flex-1 p-8 flex flex-col items-center justify-center text-center space-y-4">
+          <h2 className="text-2xl font-bold">No Roadmap Found</h2>
+          <p className="text-muted-foreground">Complete an assessment to generate your personalized 30-day roadmap.</p>
+          <button onClick={() => router.push('/assessment')} className="bg-primary text-white px-6 py-2 rounded-lg">Start Now</button>
+        </main>
+      </div>
+    );
+  }
+
+  const { feedback } = assessmentData;
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-background pb-20 md:pb-0">
