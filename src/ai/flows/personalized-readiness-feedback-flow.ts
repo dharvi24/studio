@@ -100,7 +100,7 @@ Based on the following student data, perform a comprehensive analysis:
     *   Getting shortlisted for an interview.
     Base these predictions on the provided metrics and your assessment, assuming industry averages for a typical college placement scenario for their target placement type.
 
-Consider the interplay between skills. For instance, low DSA and few projects might suggest a 'Not Ready' or 'Foundation Level'. High scores in everything with an internship would lean towards 'Highly Competitive'. The `targetPlacementType` is crucial for weighting. For product-based, DSA, complex projects, and high core subject knowledge are paramount. For service-based, communication, breadth of knowledge, and consistency are also very important.`,
+Consider the interplay between skills. For instance, low DSA and few projects might suggest a 'Not Ready' or 'Foundation Level'. High scores in everything with an internship would lean towards 'Highly Competitive'. The \`targetPlacementType\` is crucial for weighting. For product-based, DSA, complex projects, and high core subject knowledge are paramount. For service-based, communication, breadth of knowledge, and consistency are also very important.`,
 });
 
 const personalizedReadinessFeedbackFlow = ai.defineFlow(
