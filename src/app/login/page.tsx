@@ -1,16 +1,22 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { GraduationCap, Loader2, ArrowRight } from "lucide-react";
+import { GraduationCap, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/firebase";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { 
+  signInWithEmailAndPassword, 
+  setPersistence, 
+  browserLocalPersistence, 
+  browserSessionPersistence 
+} from "firebase/auth";
 import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
@@ -20,12 +26,42 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
+
+  // Check for remembered email on mount
+  useEffect(() => {
+    const savedEmail = document.cookie
+      .split("; ")
+      .find((row) => row.startsWith("remembered_email="))
+      ?.split("=")[1];
+    
+    if (savedEmail) {
+      setEmail(decodeURIComponent(savedEmail));
+      setRememberMe(true);
+    }
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
+      // Set persistence based on "Remember Me"
+      // browserLocalPersistence survives browser restart
+      // browserSessionPersistence is cleared when the tab/window is closed
+      await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
+      
       await signInWithEmailAndPassword(auth, email, password);
+
+      // Store email in cookie if rememberMe is checked
+      if (rememberMe) {
+        const expires = new Date();
+        expires.setDate(expires.getDate() + 30); // 30 days
+        document.cookie = `remembered_email=${encodeURIComponent(email)}; expires=${expires.toUTCString()}; path=/`;
+      } else {
+        // Clear cookie if not checked
+        document.cookie = "remembered_email=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+      }
+
       router.push("/dashboard");
     } catch (error: any) {
       toast({
@@ -72,6 +108,19 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
+            </div>
+            <div className="flex items-center space-x-2 pt-2">
+              <Checkbox 
+                id="rememberMe" 
+                checked={rememberMe} 
+                onCheckedChange={(checked) => setRememberMe(checked as boolean)}
+              />
+              <label
+                htmlFor="rememberMe"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+              >
+                Remember me
+              </label>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col space-y-4">
